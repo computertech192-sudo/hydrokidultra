@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HydroKid Ultra • Dashboard</title>
+  <style>
+    :root {
+      --bg-left: #071929;
+      --bg-mid: #0a1220;
+      --bg-right: #060b14;
+      --subpanel: #0e1623;
+      --border: rgba(148, 163, 184, 0.14);
+      --cyan: #4cd4f7;
+      --mint: #34d399;
+      --indigo: #818cf8;
+      --amber: #f59e0b;
+      --rose: #fb7185;
+      --text: #f1f5f9;
+      --muted: #8b9bb4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      font-family: "Segoe UI", Inter, system-ui, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 28%, rgba(34, 150, 200, 0.22), transparent 44%),
+        linear-gradient(125deg, var(--bg-left), var(--bg-mid) 52%, var(--bg-right));
+    }
+    .dashboard-shell {
+      width: 100%;
+      max-width: 960px;
+      background: linear-gradient(180deg, rgba(19, 29, 44, 0.94), rgba(14, 22, 35, 0.96));
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 26px;
+      padding: 26px 28px 28px;
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.65);
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .logo-badge {
+      width: 46px; height: 46px; border-radius: 13px;
+      background: linear-gradient(135deg, #4ad4f7, #818cf8);
+      color: #061322; font-weight: 900; font-size: 18px;
+      display: grid; place-items: center;
+    }
+    .brand-title { margin: 0; font-size: 21px; font-weight: 800; }
+    .brand-sub { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); }
+    .nav-bar {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(11, 18, 29, 0.85); border: 1px solid var(--border);
+      padding: 5px; border-radius: 14px;
+    }
+    .nav-pill {
+      padding: 8px 16px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      color: #cbd5e1; text-decoration: none; border: 1px solid transparent;
+    }
+    .nav-pill:hover { color: #fff; border-color: rgba(148, 163, 184, 0.35); }
+    .nav-pill.active {
+      background: linear-gradient(135deg, #4cd4f7, #38bdf8);
+      color: #051320; font-weight: 800;
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.35);
+    }
+    .nav-pill.logout { color: #94a3b8; font-size: 12.5px; }
+    .telemetry-strip {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 18px; border-radius: 14px;
+      background: rgba(11, 18, 30, 0.78); border: 1px solid var(--border);
+      margin-bottom: 18px; font-size: 13.5px; font-weight: 700;
+    }
+    .link-status { display: flex; align-items: center; gap: 10px; color: #e2e8f0; }
+    .pulse-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--mint); box-shadow: 0 0 10px var(--mint);
+    }
+    .coaster-state { color: var(--cyan); font-weight: 700; }
+    .alert-strip {
+      display: none; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 11px 16px; border-radius: 12px; margin-bottom: 16px;
+      background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a; font-size: 13px; font-weight: 600;
+    }
+    .alert-strip.show { display: flex; }
+    .dismiss-btn {
+      background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(253, 230, 138, 0.35);
+      color: #fde68a; border-radius: 8px; padding: 4px 10px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .main-grid {
+      display: grid; grid-template-columns: 280px 1fr; gap: 16px; margin-bottom: 20px;
+    }
+    .ring-card {
+      background: var(--subpanel); border: 1px solid var(--border); border-radius: 18px;
+      padding: 22px 18px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; min-height: 256px;
+    }
+    .ring-wrap {
+      position: relative; width: 158px; height: 158px;
+      display: grid; place-items: center; margin-bottom: 14px;
+    }
+    .ring-svg { width: 158px; height: 158px; transform: rotate(-90deg); }
+    .ring-track { fill: none; stroke: rgba(148, 163, 184, 0.14); stroke-width: 14; }
+    .ring-fill {
+      fill: none; stroke: url(#goalGrad); stroke-width: 14; stroke-linecap: round;
+      stroke-dasharray: 408.4; stroke-dashoffset: 408.4; transition: stroke-dashoffset 0.45s ease;
+    }
+    .ring-center { position: absolute; text-align: center; }
+    .ring-pct { font-size: 28px; font-weight: 900; line-height: 1.05; }
+    .ring-lbl { font-size: 11px; font-weight: 800; letter-spacing: 0.06em; color: var(--cyan); margin-top: 4px; }
+    .ring-sub { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .kpi-card {
+      background: var(--subpanel); border: 1px solid var(--border); border-radius: 18px;
+      padding: 20px 22px; display: flex; flex-direction: column; justify-content: center;
+    }
+    .kpi-title {
+      font-size: 11.5px; font-weight: 800; letter-spacing: 0.05em;
+      color: var(--muted); text-transform: uppercase; margin-bottom: 10px;
+    }
+    .kpi-num { font-size: 28px; font-weight: 900; letter-spacing: -0.01em; }
+    .num-cyan { color: var(--cyan); }
+    .num-mint { color: var(--mint); }
+    .num-indigo { color: var(--indigo); }
+    .num-amber { color: var(--amber); }
+    .actions-row {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+    }
+    .action-btn {
+      padding: 13px 14px; border-radius: 13px; font-size: 13.5px; font-weight: 800;
+      border: 1px solid var(--border); cursor: pointer; transition: transform 0.14s ease;
+    }
+    .action-btn:hover { transform: translateY(-1px); }
+    .action-btn:disabled { opacity: 0.6; cursor: wait; }
+    .btn-sip {
+      background: linear-gradient(135deg, #4cd4f7, #818cf8); color: #061322; border: none;
+      box-shadow: 0 8px 22px rgba(76, 212, 247, 0.25);
+    }
+    .btn-refill {
+      background: linear-gradient(135deg, #2dd4bf, #34d399); color: #041a14; border: none;
+      box-shadow: 0 8px 22px rgba(52, 211, 153, 0.24);
+    }
+    .btn-dark {
+      background: rgba(20, 30, 46, 0.9); color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .btn-dark:hover { border-color: var(--cyan); }
+    .status-note {
+      margin-top: 12px; font-size: 12.5px; color: var(--muted); min-height: 18px;
+    }
+    .status-note.err { color: var(--rose); font-weight: 700; }
+    @media (max-width: 820px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .actions-row { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 520px) {
+      .kpi-grid, .actions-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="dashboard-shell">
+    <header class="header">
+      <div class="brand">
+        <div class="logo-badge">H+</div>
+        <div>
+          <h1 class="brand-title">HydroKid Ultra</h1>
+          <p class="brand-sub">Smart Load-Cell Hydration Coaster • ESP32 + HX711</p>
+        </div>
+      </div>
+      <nav class="nav-bar">
+        <a class="nav-pill active" href="/">Dashboard</a>
+        <a class="nav-pill" href="/analytics">Analytics</a>
+        <a class="nav-pill" href="/settings">Settings</a>
+        <a class="nav-pill logout" href="/logout" id="logoutLink">Sign Out</a>
+      </nav>
+    </header>
+
+    <div class="telemetry-strip">
+      <div class="link-status">
+        <span class="pulse-dot"></span>
+        <span>Telemetry Link Active</span>
+      </div>
+      <div class="coaster-state" id="coasterState">Coaster Empty</div>
+    </div>
+
+    <div class="alert-strip" id="alertStrip">
+      <span id="alertMsg">Time to drink water!</span>
+      <button class="dismiss-btn" type="button" id="dismissBtn">Dismiss</button>
+    </div>
+
+    <section class="main-grid">
+      <div class="ring-card">
+        <div class="ring-wrap">
+          <svg class="ring-svg" viewBox="0 0 158 158">
+            <defs>
+              <linearGradient id="goalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#4cd4f7" />
+                <stop offset="100%" stop-color="#34d399" />
+              </linearGradient>
+            </defs>
+            <circle class="ring-track" cx="79" cy="79" r="65" />
+            <circle class="ring-fill" id="ringFill" cx="79" cy="79" r="65" />
+          </svg>
+          <div class="ring-center">
+            <div class="ring-pct" id="ringPct">0%</div>
+            <div class="ring-lbl">DAILY GOAL</div>
+          </div>
+        </div>
+        <div class="ring-sub" id="ringSub">0 / 1500 ml</div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-title">Live Bottle Weight</div>
+          <div class="kpi-num num-cyan" id="liveWeight">0.0 g</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">Total Consumed</div>
+          <div class="kpi-num num-mint" id="totalConsumed">0.0 ml</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">Detected Sips</div>
+          <div class="kpi-num num-indigo" id="detectedSips">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">Bottle Refills</div>
+          <div class="kpi-num num-amber" id="bottleRefills">0</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="actions-row">
+      <button class="action-btn btn-sip" type="button" id="sipBtn">Simulate Sip (120 ml)</button>
+      <button class="action-btn btn-refill" type="button" id="refillBtn">Simulate Refill (500 g)</button>
+      <button class="action-btn btn-dark" type="button" id="reminderBtn">Trigger Reminder</button>
+      <button class="action-btn btn-dark" type="button" id="notifBtn">Enable Desktop Alerts</button>
+    </section>
+    <div class="status-note" id="statusNote"></div>
+  </main>
+
+  <script>
+    const CIRCUMFERENCE = 2 * Math.PI * 65;
+    let latestState = { current_weight_g: 0, bottle_present: false, bottle_tare_g: 0, daily_goal_ml: 1500 };
+    let lastAlertShown = null;
+
+    function setNote(msg, isErr = false) {
+      const el = document.getElementById("statusNote");
+      el.textContent = msg || "";
+      el.classList.toggle("err", Boolean(isErr));
+    }
+
+    function updateUI(data) {
+      if (!data) return;
+      latestState = data;
+      if (data.user && data.user.full_name) {
+        document.getElementById("logoutLink").textContent = `Sign Out (${data.user.full_name.split(" ")[0]})`;
+      }
+      const weight = Number(data.current_weight_g || 0);
+      const consumed = Number(data.total_consumed_ml || 0);
+      const goal = Math.max(1, Number(data.daily_goal_ml || 1500));
+      const pct = Math.min(100, Math.round((consumed / goal) * 100));
+
+      document.getElementById("coasterState").textContent = data.bottle_present
+        ? `Bottle On Coaster (${weight.toFixed(1)} g)`
+        : "Coaster Empty";
+      document.getElementById("ringPct").textContent = `${pct}%`;
+      document.getElementById("ringSub").textContent = `${Math.round(consumed)} / ${Math.round(goal)} ml`;
+      document.getElementById("ringFill").style.strokeDashoffset = (CIRCUMFERENCE - (pct / 100) * CIRCUMFERENCE).toFixed(2);
+      document.getElementById("liveWeight").textContent = `${weight.toFixed(1)} g`;
+      document.getElementById("totalConsumed").textContent = `${consumed.toFixed(1)} ml`;
+      document.getElementById("detectedSips").textContent = Number(data.sip_count || 0);
+      document.getElementById("bottleRefills").textContent = Number(data.refill_count || 0);
+
+      const alertStrip = document.getElementById("alertStrip");
+      if (data.alert) {
+        document.getElementById("alertMsg").textContent = data.alert;
+        alertStrip.classList.add("show");
+        if (lastAlertShown !== data.alert && "Notification" in window && Notification.permission === "granted") {
+          new Notification("HydroKid Ultra Reminder", { body: data.alert });
+        }
+        lastAlertShown = data.alert;
+      } else {
+        alertStrip.classList.remove("show");
+        lastAlertShown = null;
+      }
+    }
+
+    async function apiCall(url, payload) {
+      const opts = payload !== undefined
+        ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }
+        : { method: "GET" };
+      const res = await fetch(url, opts);
+      if (res.status === 401) {
+        window.location.href = "/login";
+        return null;
+      }
+      if (!res.ok) {
+        throw new Error(`${url} failed (${res.status})`);
+      }
+      return res.json();
+    }
+
+    async function fetchStatus() {
+      try {
+        const data = await apiCall("/api/status");
+        if (data) updateUI(data);
+      } catch (err) {
+        setNote("Cannot reach Flask backend. Make sure python app.py is running.", true);
+      }
+    }
+
+    async function runWithLock(btn, fn) {
+      btn.disabled = true;
+      setNote("");
+      try {
+        await fn();
+      } catch (err) {
+        setNote(err.message || "Action failed.", true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById("refillBtn").addEventListener("click", async (e) => {
+      await runWithLock(e.currentTarget, async () => {
+        const tare = Number(latestState.bottle_tare_g || 0);
+        const data = await apiCall("/api/weight", { weight_g: tare + 500 });
+        if (data) {
+          updateUI(data);
+          setNote("Simulated +500 g bottle refill.");
+        }
+      });
+    });
+
+    document.getElementById("sipBtn").addEventListener("click", async (e) => {
+      await runWithLock(e.currentTarget, async () => {
+        const tare = Number(latestState.bottle_tare_g || 0);
+        let net = Number(latestState.current_weight_g || 0);
+        if (!latestState.bottle_present || net < 150) {
+          const placed = await apiCall("/api/weight", { weight_g: tare + 500 });
+          if (placed) updateUI(placed);
+          net = 500;
+        }
+        const data = await apiCall("/api/weight", { weight_g: tare + Math.max(20, net - 120) });
+        if (data) {
+          updateUI(data);
+          setNote("Simulated 120 ml sip.");
+        }
+      });
+    });
+
+    document.getElementById("reminderBtn").addEventListener("click", async (e) => {
+      await runWithLock(e.currentTarget, async () => {
+        const out = await apiCall("/api/reminder", { message: "Hydration check! Time to take a sip from your bottle." });
+        if (out) {
+          await fetchStatus();
+          setNote("Reminder triggered.");
+        }
+      });
+    });
+
+    document.getElementById("dismissBtn").addEventListener("click", async () => {
+      try {
+        const data = await apiCall("/api/settings", { clear_alert: true });
+        if (data) updateUI(data);
+      } catch (err) {
+        setNote(err.message || "Could not dismiss reminder.", true);
+      }
+    });
+
+    document.getElementById("notifBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("notifBtn");
+      if (!("Notification" in window)) {
+        btn.textContent = "Alerts Not Supported";
+        setNote("Browser notifications are not supported in this view.");
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      btn.textContent = perm === "granted" ? "Desktop Alerts Enabled" : "Alerts Blocked";
+    });
+
+    if ("Notification" in window && Notification.permission === "granted") {
+      document.getElementById("notifBtn").textContent = "Desktop Alerts Enabled";
+    }
+
+    fetchStatus();
+    setInterval(fetchStatus, 3500);
+  </script>
+</body>
+</html>
